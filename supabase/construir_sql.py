@@ -19,6 +19,15 @@ partes.append('\n-- ===== Registro de migraciones aplicadas =====\n'
   'insert into supabase_migrations.schema_migrations(version,name) values ' + ','.join(registro) + ' on conflict do nothing;\n')
 (R / 'instalar_supabase.sql').write_text(''.join(partes), encoding='utf-8')
 
+# --- actualización desde una instalación previa (solo migraciones nuevas, p. ej. 0005)
+(R / 'actualizaciones').mkdir(exist_ok=True)
+for f in sorted((R / 'migrations').glob('*.sql')):
+    v, n = f.stem.split('_', 1)
+    if int(v) >= 5:
+        (R / 'actualizaciones' / f'{v}.sql').write_text(
+            f'-- Actualización: migración {f.name} (generado por construir_sql.py)\n' + f.read_text(encoding='utf-8') +
+            f"\ninsert into supabase_migrations.schema_migrations(version,name) values ('{v}','{n}') on conflict do nothing;\n", encoding='utf-8')
+
 # --- demostración
 def lit(x):
     return 'null' if x == '' else "'" + x.replace("'", "''") + "'"
