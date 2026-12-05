@@ -17,3 +17,8 @@ __pycache__/
 *.sql.gz
 volcados/
 *.conteos
+
+# Variables de entorno locales (contienen claves)
+.env
+*.env
+!.env.example

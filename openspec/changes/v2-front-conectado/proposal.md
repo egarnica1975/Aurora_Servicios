@@ -28,6 +28,6 @@ Ninguna.
 
 ## Preguntas abiertas
 
-1. Navegadores y dispositivos que deben funcionar: `[por definir]`.
+1. Navegadores: versiones actuales de Chrome, Edge y Firefox en computador (decidido el 5-dic-2026, D-17 de `docs/plan-v2.md`); dispositivos móviles: `[por definir]`.
 2. Rol de Node.js: ninguno en la interfaz mientras sea HTML, CSS y JavaScript sin compilación; si se añade herramienta de construcción, se decide aquí (D1).
 3. Idioma y accesibilidad mínima: se mantiene español; nivel de accesibilidad `[por definir]`.

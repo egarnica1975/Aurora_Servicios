@@ -10,7 +10,7 @@ from app import config
 
 @contextmanager
 def transaccion(usuario: dict | None = None, motivo: str | None = None):
-    with psycopg.connect(config.database_url(), row_factory=dict_row, autocommit=False) as conn:
+    with psycopg.connect(config.database_url(), row_factory=dict_row, autocommit=False, prepare_threshold=None) as conn:
         with conn.cursor() as cur:
             cur.execute("set local role aurora_app")
             cur.execute(
