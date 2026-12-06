@@ -1,6 +1,7 @@
 """Validación del token (JWT de Supabase Auth) y obtención de la persona autenticada."""
 import jwt
-from fastapi import Depends, Header
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app import config
 from app.datos import repositorio as repo
@@ -8,6 +9,8 @@ from app.datos.conexion import transaccion
 from app.errores import ErrorNegocio
 
 _jwks = None
+# Declara el esquema «Bearer» para que la documentación interactiva (/docs) muestre el botón Authorize
+_esquema = HTTPBearer(auto_error=False, description="Token que devuelve POST /auth/ingreso (solo el valor, sin la palabra Bearer)")
 
 
 def decodificar(token: str) -> dict:
@@ -26,10 +29,10 @@ def decodificar(token: str) -> dict:
         raise ErrorNegocio("Necesitas ingresar con tu cuenta.", 401)
 
 
-def usuario_actual(authorization: str | None = Header(default=None)) -> dict:
-    if not authorization or not authorization.lower().startswith("bearer "):
+def usuario_actual(cred: HTTPAuthorizationCredentials | None = Depends(_esquema)) -> dict:
+    if not cred or not cred.credentials:
         raise ErrorNegocio("Necesitas ingresar con tu cuenta.", 401)
-    datos = decodificar(authorization[7:].strip())
+    datos = decodificar(cred.credentials.strip())
     with transaccion() as cur:
         u = repo.colaborador_por_auth(cur, datos.get("sub"))
     if not u or not u["activo"]:
