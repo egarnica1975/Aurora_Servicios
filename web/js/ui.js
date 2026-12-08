@@ -1,13 +1,13 @@
 'use strict';
 /* =====================================================================
    INTERFAZ V2 (se conecta a la API por etapas: ver openspec/changes/v2-front-conectado)
-   Etapa 2: ingreso con cuenta real y sesión. Etapa 3: bandeja, detalle e historia (js/bandeja.js). El resto se conecta en las etapas 4 a 6.
+   Etapa 2: ingreso con cuenta real y sesión. Etapa 3: bandeja, detalle e historia (js/bandeja.js). Etapa 4: registrar solicitudes (js/registrar.js). El resto se conecta en las etapas 5 y 6.
    Aquí no hay reglas de negocio: la autoridad es el servidor.
    ===================================================================== */
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const ui = { tab: null, aviso: null, ocupado: false, meta: null, metaError: false, filtros: {}, sel: null };
-function limpiarSesion() { ui.tab = null; ui.meta = null; ui.metaError = false; ui.filtros = {}; ui.sel = null; }
+const ui = { tab: null, aviso: null, ocupado: false, meta: null, metaError: false, filtros: {}, sel: null, borrador: {}, duplicado: null, registrada: null, guardando: false };
+function limpiarSesion() { ui.tab = null; ui.meta = null; ui.metaError = false; ui.filtros = {}; ui.sel = null; ui.borrador = {}; ui.duplicado = null; ui.registrada = null; }
 const TABS = {
   'agente': [['bandeja', 'Bandeja', 3], ['registrar', 'Registrar solicitud', 4]],
   'coordinador': [['bandeja', 'Bandeja', 3], ['registrar', 'Registrar solicitud', 4], ['panel', 'Panel del coordinador', 5]],
@@ -27,7 +27,7 @@ function render() {
   document.getElementById('app').innerHTML = html + '</main>';
   const f = document.getElementById('correo');
   if (f && !f.value) f.focus();
-  if (u && ui.tab === 'bandeja' && !ui.metaError) prepararBandeja();
+  if (u && (ui.tab === 'bandeja' || ui.tab === 'registrar') && !ui.metaError) prepararVista();
 }
 
 function vistaIngreso() {
@@ -43,7 +43,10 @@ function vistaApp(u) {
   if (!tabs.some((t) => t[0] === ui.tab)) ui.tab = tabs.length ? tabs[0][0] : null;
   const h = '<nav class="tabs">' + tabs.map(([k, t]) => '<button data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? 'on' : '') + '">' + esc(t) + '</button>').join('') + '</nav>';
   const actual = tabs.find((t) => t[0] === ui.tab);
-  if (actual && actual[0] === 'bandeja') return h + (ui.meta ? vistaBandeja() : '<div class="card"><p class="suave">' + (ui.metaError ? 'No se pudo cargar la bandeja. Pulsa la pestaña Bandeja para reintentar.' : 'Cargando…') + '</p></div>');
+  if (actual && (actual[0] === 'bandeja' || actual[0] === 'registrar')) {
+    if (!ui.meta) return h + '<div class="card"><p class="suave">' + (ui.metaError ? 'No se pudo cargar la pantalla. Pulsa de nuevo la pestaña para reintentar.' : 'Cargando…') + '</p></div>';
+    return h + (actual[0] === 'bandeja' ? vistaBandeja() : vistaRegistrar());
+  }
   if (!actual) return h + '<div class="card"><p>Tu rol no tiene pantallas disponibles.</p></div>';
   return h + '<div class="card"><h2>' + esc(actual[1]) + '</h2><p class="suave">Esta pantalla se conecta a la API en la etapa ' + actual[2] +
     ' del front. Ya ingresaste con tu cuenta real.</p><p><button class="sec" data-act="comprobar">Comprobar sesión con el servidor</button></p></div>';
@@ -54,7 +57,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
-  if (act === 'tab') { ui.tab = b.dataset.v; ui.aviso = null; ui.sel = null; ui.metaError = false; }
+  if (act === 'tab') { ui.tab = b.dataset.v; ui.aviso = null; ui.sel = null; ui.metaError = false; ui.meta = null; ui.duplicado = null; ui.registrada = null; }  // al entrar se recargan personas y catálogos
   else if (act === 'salir') { Api.cerrar(); ui.aviso = null; limpiarSesion(); }
   else if (act === 'comprobar') {
     try { const y = await Api.get('/yo'); aviso('Sesión válida: ' + y.nombre + ' (' + y.rol + ').', 'ok'); }

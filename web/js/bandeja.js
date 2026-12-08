@@ -10,8 +10,8 @@ const opciones = (lista, sel, vacio) => (vacio ? '<option value="">' + esc(vacio
 let _pedidoLista = 0, _pedidoDetalle = 0, _temporizador = null;
 
 async function cargarMeta() {
-  const [cat, col] = await Promise.all([Api.get('/catalogos'), Api.get('/colaboradores')]);
-  ui.meta = { estados: cat.estados, canales: cat.canales, colaboradores: col.colaboradores };
+  const [cat, col, cli] = await Promise.all([Api.get('/catalogos'), Api.get('/colaboradores'), Api.get('/clientes')]);
+  ui.meta = { estados: cat.estados, canales: cat.canales, colaboradores: col.colaboradores, clientes: cli.clientes };
 }
 
 function vistaBandeja() {
@@ -84,15 +84,14 @@ function vistaDetalle(s, historia) {
       (c.motivo ? '<br><i>Motivo: ' + esc(c.motivo) + '</i>' : '') + '</li>').join('') + '</ul></div>';
 }
 
-/* Tras dibujar la pantalla: carga lo que falta y llena la tabla */
-async function prepararBandeja() {
+/* Tras dibujar la pantalla: carga lo que falta (catálogos, personas, clientes) y, en la bandeja, llena la tabla */
+async function prepararVista() {
   if (!ui.meta) {
     try { await cargarMeta(); } catch (e) { if (Api.abierta()) { ui.metaError = true; aviso(e.mensaje, 'error'); render(); } return; }
     if (!Api.abierta()) return;
     render(); return;
   }
-  cargarLista();
-  if (ui.sel) cargarDetalle(ui.sel);
+  if (ui.tab === 'bandeja') { cargarLista(); if (ui.sel) cargarDetalle(ui.sel); }
 }
 
 document.addEventListener('input', (e) => {
