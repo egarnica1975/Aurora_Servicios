@@ -295,3 +295,16 @@ def test_la_api_entrega_el_front(cliente_http):
     assert cliente_http.get("/estilos.css").status_code == 200
     assert cliente_http.get("/js/ui.js").status_code == 200
     assert cliente_http.get("/salud").json() == {"estado": "ok"}  # la API conserva prioridad
+
+
+def test_asignar_cuenta_a_persona_existente(cliente_http, como, bd):
+    with psycopg.connect(bd, autocommit=True) as c:
+        c.execute("insert into colaborador(id,nombre,rol) values ('m1','Marta Demo','coordinador')")
+    u = "/usuarios/m1/cuenta"
+    cuerpo = {"correo": "m1@aurora.test", "clave_inicial": "Clave-inicial-9"}
+    assert cliente_http.post(u, json=cuerpo, headers=como("c1")).status_code == 403
+    assert cliente_http.post("/usuarios/nadie/cuenta", json=cuerpo, headers=como("t1")).status_code == 404
+    assert cliente_http.post(u, json=cuerpo, headers=como("t1")).status_code == 200
+    assert cliente_http.post(u, json=cuerpo, headers=como("t1")).status_code == 409   # ya tiene cuenta
+    r = cliente_http.post("/auth/ingreso", json={"correo": "m1@aurora.test", "clave": "Clave-inicial-9"})
+    assert r.status_code == 200 and r.json()["usuario"]["rol"] == "coordinador"
