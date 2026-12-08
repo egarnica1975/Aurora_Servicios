@@ -1,5 +1,5 @@
 ## 1. Prueba de concepto de alojamiento
-- [ ] 1.1 Consultar precios vigentes y registrar fuentes y fecha en `docs/costos-v2.md`.
+- [x] 1.1 Consultar precios vigentes y registrar fuentes y fecha en `docs/costos-v2.md`.
 - [ ] 1.2 Desplegar una API mínima conectada a Supabase en la opción de alojamiento elegida y medir arranque en frío y conexiones.
 - [ ] 1.3 Confirmar o reabrir la decisión de Vercel según la prueba; registrar en `docs/plan-v2.md`.
 
@@ -15,6 +15,6 @@
 - [ ] 3.3 Verificar los escenarios de integración continua y reversión.
 
 ## 4. Costo y observabilidad
-- [ ] 4.1 Completar `docs/costos-v2.md` y compararlo con COP 300.000 al mes.
+- [x] 4.1 Completar `docs/costos-v2.md` y compararlo con COP 300.000 al mes.
 - [ ] 4.2 Registro mínimo de errores y disponibilidad sin datos personales.
 - [ ] 4.3 Verificar los escenarios de costo y observabilidad.

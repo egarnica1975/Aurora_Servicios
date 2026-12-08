@@ -44,6 +44,8 @@ Leyenda: **Decidido** (lo fijó el usuario) · **Supuesto** (propuesta de diseñ
 | D-15 | El front (`web/`) lo entrega la propia API en el mismo dominio; sin CORS. Ya no se abre con doble clic: necesita la API en marcha | Decidido (5-dic) | Front separado en otro dominio (exige CORS) | v2-front-conectado |
 | D-16 | Las pruebas del front arrancan con la API local contra el Supabase real (con los datos de demostración) | Decidido (5-dic) | API contra la base local de pruebas | v2-front-conectado |
 | D-17 | Navegadores a soportar: versiones actuales de Chrome, Edge y Firefox, en computador; móvil y accesibilidad avanzada `[por definir]` | Decidido (5-dic) | — | v2-front-conectado |
+| D-18 | Despliegue de la API y el front en Vercel Hobby como una sola función desde la raíz del repositorio (`index.py` + `requirements.txt` + `vercel.json`); base por el pooler de transacciones de Supabase con TLS obligatorio | Supuesto hasta la prueba de concepto (v2-despliegue 1.2) | Servidor siempre encendido; Root Directory `api` con copia del front | v2-despliegue D1 |
+| D-19 | La integración continua (GitHub Actions) valida, prueba, escanea secretos y es quien despliega a producción con la CLI de Vercel; el despliegue por Git de Vercel se apaga cuando se active (`DESPLIEGUE_CI=true`) | Supuesto hasta activar la fase B de `docs/despliegue-vercel.md` | Despliegue automático por Git de Vercel (no bloquea con pruebas fallidas) | v2-despliegue D4 |
 
 ## 3. Plan de ejecución
 

@@ -14,3 +14,19 @@ def jwt_secret() -> str | None:
 
 def supabase_url() -> str | None:
     return os.environ.get("SUPABASE_URL") or None
+
+
+def forzar_https() -> bool:
+    """En el despliegue (FORZAR_HTTPS=1) la API redirige a HTTPS si el proxy indica que la petición llegó por HTTP."""
+    return os.environ.get("FORZAR_HTTPS", "") == "1"
+
+
+def opciones_conexion(url: str) -> dict:
+    """Conexión cifrada a la base: exige TLS salvo que la base sea local (pruebas) o la cadena ya indique sslmode."""
+    from urllib.parse import urlparse
+    if "sslmode=" in url or url.startswith("host=") or " host=" in url:
+        return {}
+    host = (urlparse(url).hostname or "").lower()
+    if host in ("", "localhost", "127.0.0.1", "::1") or host.startswith("/"):
+        return {}
+    return {"sslmode": "require"}

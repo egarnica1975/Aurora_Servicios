@@ -1,0 +1,10 @@
+# Anclado a la raíz (/app es la V1; api/app es el código de la API y SÍ viaja)
+/openspec
+/docs
+/supabase
+/datos-prueba
+/app
+/api/tests
+/.agents
+/.claude
+/.github

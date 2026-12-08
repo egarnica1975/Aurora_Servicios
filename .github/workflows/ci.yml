@@ -1,0 +1,96 @@
+name: CI y despliegue
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  especificaciones:
+    name: Validar especificaciones (OpenSpec)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @fission-ai/openspec@latest
+      - run: openspec validate --all --strict
+
+  pruebas:
+    name: Pruebas de contrato y de navegador
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_ADMIN: host=localhost port=5432 user=postgres password=postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            api/requirements-dev.txt
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: pip install -r api/requirements-dev.txt
+      - run: playwright install --with-deps chromium
+      - run: pytest -q
+        working-directory: api
+
+  secretos:
+    name: Escaneo de secretos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  desplegar:
+    name: Desplegar en Vercel (solo main)
+    needs: [especificaciones, pruebas, secretos]
+    # Se activa creando la variable de repositorio DESPLIEGUE_CI=true (ver docs/despliegue-vercel.md, fase B)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DESPLIEGUE_CI == 'true'
+    runs-on: ubuntu-latest
+    environment: produccion
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Desplegar a producción
+        id: desplegar
+        run: |
+          url=$(npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Despliegue: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Comprobar disponibilidad
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS "${{ vars.URL_PRODUCCION }}/salud/bd"; then exit 0; fi
+            sleep 10
+          done
+          echo "La versión desplegada no responde; revertir con docs/despliegue-vercel.md" >&2
+          exit 1
