@@ -82,13 +82,13 @@ def test_cerrar_sesion_y_recargar(pagina, sitio):
 def test_sesion_vencida_vuelve_al_ingreso(pagina, monkeypatch):
     from app import seguridad
     from app.errores import ErrorNegocio
-    entrar(pagina, "t1@aurora.test")   # el administrador técnico aún tiene el botón de comprobación (sin bandeja)
-    pagina.wait_for_selector("text=Cerrar sesión")
+    entrar(pagina, "t1@aurora.test")
+    pagina.wait_for_selector("text=Personas y cuentas")
 
     def vencido(_):
         raise ErrorNegocio("Tu sesión expiró; ingresa de nuevo.", 401)
     monkeypatch.setattr(seguridad, "decodificar", vencido)
-    pagina.click("text=Comprobar sesión con el servidor")
+    pagina.click("nav.tabs >> text=Auditoría")
     pagina.wait_for_selector("#correo")
     assert "expiró" in pagina.inner_text(".aviso-msg")
 
@@ -398,3 +398,70 @@ def test_consulta_no_ve_acciones(pagina, cliente_http, como):
     entrar(pagina, "v1@aurora.test")
     abrir(pagina, ref)
     assert pagina.locator("#detalle form").count() == 0 and pagina.locator("#detalle button").count() == 0
+
+
+# ---------- Etapa 6: administración técnica
+def ir_a(pg, pestana):
+    pg.wait_for_selector("nav.tabs")
+    pg.click(f"nav.tabs >> text={pestana}")
+
+
+def test_admin_crea_persona_y_cambia_rol(pagina):
+    entrar(pagina, "t1@aurora.test")
+    pagina.wait_for_selector("text=Personas y cuentas")
+    pagina.fill("#u-id", "nuevo_a"); pagina.fill("#u-nombre", "Persona Nueva")
+    pagina.fill("#u-correo", "nuevo_a@aurora.test")
+    pagina.click("form[data-form=nuevo-usuario] button")                    # sin contraseña: el servidor rechaza
+    pagina.wait_for_selector("#msg-admin .aviso-msg.error")
+    assert "contraseña" in pagina.inner_text("#msg-admin")
+    pagina.fill("#u-clave", "ClaveFicticia-123")
+    pagina.click("form[data-form=nuevo-usuario] button")
+    pagina.wait_for_selector("text=Persona y cuenta creadas.")
+    fila = pagina.locator("tr[data-id=nuevo_a]")
+    fila.locator("select").select_option("consulta")
+    fila.locator("text=Cambiar rol").click()
+    pagina.wait_for_selector("text=Rol actualizado.")
+    assert pagina.locator("tr[data-id=nuevo_a] select").input_value() == "consulta"
+    ir_a(pagina, "Auditoría")
+    pagina.wait_for_selector("text=Alta de usuario")
+    assert "Cambio de rol" in pagina.inner_text("main")
+
+
+def test_admin_no_deja_sin_administrador(pagina, bd):
+    entrar(pagina, "t1@aurora.test")
+    pagina.wait_for_selector("text=Personas y cuentas")
+    pagina.locator("tr[data-id=t2] >> text=Desactivar").click()
+    pagina.wait_for_selector("text=Cuenta desactivada.")
+    pagina.locator("tr[data-id=t1] >> text=Desactivar").click()            # la última administradora activa
+    pagina.wait_for_selector("#msg-admin .aviso-msg.error")
+    assert "al menos un administrador" in pagina.inner_text("#msg-admin")
+
+
+def test_admin_importa_clientes_con_reporte(pagina):
+    entrar(pagina, "t1@aurora.test")
+    ir_a(pagina, "Respaldo y datos")
+    pagina.wait_for_selector("text=Importar clientes")
+    pagina.click("form[data-form=importar] button")                          # sin archivo
+    assert "Elige un archivo" in pagina.inner_text("#msg-admin")
+    csv = "id,nombre\nC9,Colegio Ficticio Nueve\n,Sin identificador\nC1,Cliente Uno Renombrado\n"
+    pagina.set_input_files("#i-archivo", files=[{"name": "clientes.csv", "mimeType": "text/csv", "buffer": csv.encode("utf-8")}])
+    pagina.click("form[data-form=importar] button")
+    pagina.wait_for_selector("#informe-importacion >> text=1 nuevos, 1 actualizados, 1 rechazados.")
+    assert "Fila 2: Falta el id o el nombre." in pagina.inner_text("#informe-importacion")
+
+
+def test_admin_registra_respaldo(pagina):
+    entrar(pagina, "t1@aurora.test")
+    ir_a(pagina, "Respaldo y datos")
+    pagina.wait_for_selector("text=Registrar un respaldo")
+    pagina.fill("#r-det", "Volcado semanal de prueba")
+    pagina.click("form[data-form=respaldo] button")
+    pagina.wait_for_selector("text=Respaldo registrado.")
+    assert "Volcado semanal de prueba" in pagina.inner_text("main")
+
+
+def test_otros_roles_no_ven_administracion(pagina):
+    entrar(pagina, "c1@aurora.test")
+    pagina.wait_for_selector("nav.tabs")
+    assert pagina.locator("nav.tabs button", has_text="Cuentas").count() == 0
+    assert pagina.locator("nav.tabs button", has_text="Auditoría").count() == 0

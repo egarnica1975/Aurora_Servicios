@@ -95,6 +95,8 @@ async function prepararVista() {
   }
   if (ui.tab === 'bandeja') { cargarLista(); if (ui.sel) cargarDetalle(ui.sel); }
   else if (ui.tab === 'panel' && ui.sin === null) { await cargarSin(); if (Api.abierta()) render(); }
+  else if (ui.tab === 'auditoria' && ui.aud === null) { await cargarAud(); if (Api.abierta()) render(); }
+  else if (ui.tab === 'respaldo' && ui.resp === null) { await cargarResp(); if (Api.abierta()) render(); }
 }
 
 document.addEventListener('input', (e) => {

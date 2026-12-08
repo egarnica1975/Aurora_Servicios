@@ -1,14 +1,16 @@
 'use strict';
 /* =====================================================================
    INTERFAZ V2 (se conecta a la API por etapas: ver openspec/changes/v2-front-conectado)
-   Etapa 2: ingreso con cuenta real y sesión. Etapa 3: bandeja, detalle e historia (js/bandeja.js). Etapa 4: registrar (js/registrar.js). Etapa 5: acciones sobre solicitudes (js/acciones.js) y panel del coordinador (js/panel.js). Falta la administración (etapa 6).
+   Etapa 2: ingreso con cuenta real y sesión. Etapa 3: bandeja, detalle e historia (js/bandeja.js). Etapa 4: registrar (js/registrar.js). Etapa 5: acciones sobre solicitudes (js/acciones.js) y panel del coordinador (js/panel.js). Etapa 6: administración técnica (js/admin.js).
    Aquí no hay reglas de negocio: la autoridad es el servidor.
    ===================================================================== */
 const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const ui = { tab: null, aviso: null, ocupado: false, meta: null, metaError: false, filtros: {}, sel: null, borrador: {}, duplicado: null, registrada: null, guardando: false, msgDetalle: null, sin: null, msgPanel: null };
-const VISTAS = { bandeja: () => vistaBandeja(), registrar: () => vistaRegistrar(), panel: () => vistaPanel() };
-function limpiarSesion() { ui.tab = null; ui.meta = null; ui.metaError = false; ui.filtros = {}; ui.sel = null; ui.borrador = {}; ui.duplicado = null; ui.registrada = null; ui.msgDetalle = null; ui.sin = null; ui.msgPanel = null; }
+const ui = { tab: null, aviso: null, ocupado: false, meta: null, metaError: false, filtros: {}, sel: null, borrador: {}, duplicado: null, registrada: null, guardando: false, msgDetalle: null, sin: null, msgPanel: null, aud: null, resp: null, msgAdmin: null, informe: null };
+const VISTAS = { bandeja: () => vistaBandeja(), registrar: () => vistaRegistrar(), panel: () => vistaPanel(),
+  cuentas: () => vistaCuentas(), auditoria: () => vistaAuditoria(), respaldo: () => vistaRespaldo() };
+const DATOS_TAB = { panel: 'sin', auditoria: 'aud', respaldo: 'resp' };   // pantallas que cargan su propia lista antes de dibujarse
+function limpiarSesion() { ui.tab = null; ui.meta = null; ui.metaError = false; ui.filtros = {}; ui.sel = null; ui.borrador = {}; ui.duplicado = null; ui.registrada = null; ui.msgDetalle = null; ui.sin = null; ui.msgPanel = null; ui.aud = null; ui.resp = null; ui.msgAdmin = null; ui.informe = null; }
 const TABS = {
   'agente': [['bandeja', 'Bandeja', 3], ['registrar', 'Registrar solicitud', 4]],
   'coordinador': [['bandeja', 'Bandeja', 3], ['registrar', 'Registrar solicitud', 4], ['panel', 'Panel del coordinador', 5]],
@@ -46,7 +48,7 @@ function vistaApp(u) {
   const actual = tabs.find((t) => t[0] === ui.tab);
   if (actual && VISTAS[actual[0]]) {
     if (!ui.meta) return h + '<div class="card"><p class="suave">' + (ui.metaError ? 'No se pudo cargar la pantalla. Pulsa de nuevo la pestaña para reintentar.' : 'Cargando…') + '</p></div>';
-    if (actual[0] === 'panel' && ui.sin === null) return h + '<div class="card"><p class="suave">Cargando…</p></div>';
+    if (DATOS_TAB[actual[0]] && ui[DATOS_TAB[actual[0]]] === null) return h + '<div class="card"><p class="suave">Cargando…</p></div>';
     return h + VISTAS[actual[0]]();
   }
   if (!actual) return h + '<div class="card"><p>Tu rol no tiene pantallas disponibles.</p></div>';
@@ -61,7 +63,7 @@ document.addEventListener('click', async (e) => {
   const act = b.dataset.act;
   // Las demás acciones (registro, solicitudes, panel) las atienden sus propios módulos y actualizan solo lo necesario
   if (!['tab', 'salir', 'comprobar', 'corregir-dup', 'otra', 'ver-registrada'].includes(act)) return;
-  if (act === 'tab') { ui.tab = b.dataset.v; ui.aviso = null; ui.sel = null; ui.metaError = false; ui.meta = null; ui.duplicado = null; ui.registrada = null; ui.sin = null; ui.msgPanel = null; ui.msgDetalle = null; }  // al entrar se recargan personas y catálogos
+  if (act === 'tab') { ui.tab = b.dataset.v; ui.aviso = null; ui.sel = null; ui.metaError = false; ui.meta = null; ui.duplicado = null; ui.registrada = null; ui.sin = null; ui.msgPanel = null; ui.msgDetalle = null; ui.aud = null; ui.resp = null; ui.msgAdmin = null; }  // al entrar se recargan personas y catálogos
   else if (act === 'salir') { Api.cerrar(); ui.aviso = null; limpiarSesion(); }
   else if (act === 'comprobar') {
     try { const y = await Api.get('/yo'); aviso('Sesión válida: ' + y.nombre + ' (' + y.rol + ').', 'ok'); }
