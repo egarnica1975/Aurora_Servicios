@@ -39,3 +39,6 @@ uvicorn app.main:app --reload --env-file .env
 | «Correo o contraseña incorrectos» | Credenciales de Supabase Auth |
 | «Tu cuenta no tiene acceso» | No existe la fila en `colaborador` (paso 1) o `activo = false` |
 | `/yo` responde 401 con token válido | Validación del token: ver `SUPABASE_JWT_SECRET` / `SUPABASE_URL` |
+
+## 4. Ver el front
+Con la API en marcha, abre `http://127.0.0.1:8000/`: la propia API entrega la carpeta `web/` (D-15). En la etapa 1 todavía usa los datos de práctica de la V1 en el navegador; se conecta a la API en las etapas 2 a 6.

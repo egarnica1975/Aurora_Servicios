@@ -1,6 +1,6 @@
 ## 1. Base de la API
 - [x] 1.1 Estructura `api/` con capas rutas, dominio y datos, configuración por ambiente y conexión a PostgreSQL.
-- [ ] 1.2 Prueba de concepto de ingreso mediado: Supabase Auth, registro del intento y validación del JWT (D3).
+- [x] 1.2 Prueba de concepto de ingreso mediado: Supabase Auth, registro del intento y validación del JWT (D3).
 - [ ] 1.3 Prueba de concepto de la segunda capa de autorización (D4) y decisión registrada en `docs/plan-v2.md`.
 
 ## 2. Reglas y operaciones (`api-solicitudes`)

@@ -287,3 +287,11 @@ def test_token_firmado_con_clave_asimetrica(cliente_http, monkeypatch):
     otra = ec.generate_private_key(ec.SECP256R1())
     mala = jwt.encode({"sub": AUTH["a1"], "aud": "authenticated", "exp": int(time.time()) + 600}, otra, algorithm="ES256")
     assert cliente_http.get("/yo", headers={"Authorization": "Bearer " + mala}).status_code == 401
+
+
+def test_la_api_entrega_el_front(cliente_http):
+    r = cliente_http.get("/")
+    assert r.status_code == 200 and '<div id="app">' in r.text
+    assert cliente_http.get("/estilos.css").status_code == 200
+    assert cliente_http.get("/js/ui.js").status_code == 200
+    assert cliente_http.get("/salud").json() == {"estado": "ok"}  # la API conserva prioridad

@@ -1,5 +1,5 @@
 ## 1. Base del front
-- [ ] 1.1 Separar `app/index.html` en `web/` (HTML, CSS y módulos) sin cambiar la apariencia.
+- [x] 1.1 Separar `app/index.html` en `web/` (HTML, CSS y módulos) sin cambiar la apariencia.
 - [ ] 1.2 Módulo `api.js` con sesión, errores y llamadas.
 - [ ] 1.3 Pantalla de ingreso y manejo de expiración.
 

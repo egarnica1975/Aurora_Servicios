@@ -1,8 +1,10 @@
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.errores import ErrorNegocio
 from app.rutas import administracion, auth, solicitudes
@@ -36,3 +38,10 @@ app.include_router(administracion.router)
 @app.get("/salud")
 def salud():
     return {"estado": "ok"}
+
+
+# El front (web/) lo entrega esta misma API en el mismo dominio (D-15): sin CORS y un solo servicio.
+# Va al final para que las rutas de la API tengan prioridad.
+_WEB = Path(__file__).resolve().parents[2] / "web"
+if _WEB.is_dir():
+    app.mount("/", StaticFiles(directory=_WEB, html=True), name="web")
