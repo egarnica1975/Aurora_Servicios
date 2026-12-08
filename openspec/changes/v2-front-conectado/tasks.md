@@ -1,7 +1,7 @@
 ## 1. Base del front
 - [x] 1.1 Separar `app/index.html` en `web/` (HTML, CSS y módulos) sin cambiar la apariencia.
-- [ ] 1.2 Módulo `api.js` con sesión, errores y llamadas.
-- [ ] 1.3 Pantalla de ingreso y manejo de expiración.
+- [x] 1.2 Módulo `api.js` con sesión, errores y llamadas.
+- [x] 1.3 Pantalla de ingreso y manejo de expiración.
 
 ## 2. Funcionalidad conectada
 - [ ] 2.1 Registro, bandeja, detalle e historia sobre la API.
