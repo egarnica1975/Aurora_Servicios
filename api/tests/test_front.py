@@ -273,3 +273,128 @@ def test_consulta_no_tiene_registrar(pagina):
     entrar(pagina, "v1@aurora.test")
     pagina.wait_for_selector("nav.tabs")
     assert "Registrar solicitud" not in pagina.locator("nav.tabs button").all_inner_texts()
+
+
+# ---------- Etapa 5: acciones sobre solicitudes y panel del coordinador
+def abrir(pg, ref):
+    pg.wait_for_selector("#tabla tbody tr[data-ref]")
+    pg.click(f"#tabla tr[data-ref='{ref}']")
+    pg.wait_for_selector("#detalle .linea")
+
+
+def test_agente_actualiza_su_solicitud(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "a1@aurora.test")
+    abrir(pagina, ref)
+    pagina.select_option("[name=estado]", "En gestión")
+    pagina.fill("[name=asunto]", "Entrega incompleta de resmas")
+    pagina.click("form[data-form=editar] button")
+    pagina.wait_for_selector("text=Cambios guardados.")
+    d = pagina.inner_text("#detalle")
+    assert "estado: Abierta → En gestión" in d and "Entrega incompleta de resmas" in d
+    pagina.wait_for_selector(f"#tabla tr[data-ref='{ref}'] >> text=En gestión")
+
+
+def test_agente_no_edita_la_de_otro(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "a2@aurora.test")
+    abrir(pagina, ref)
+    assert pagina.locator("form[data-form=editar]").count() == 0
+    assert pagina.locator("text=Intentar reasignar").count() == 1
+
+
+def test_sin_cambios_el_servidor_lo_dice(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "a1@aurora.test")
+    abrir(pagina, ref)
+    pagina.click("form[data-form=editar] button")
+    pagina.wait_for_selector("#msg-detalle .aviso-msg.error")
+    assert "No hay cambios para guardar" in pagina.inner_text("#msg-detalle")
+    assert pagina.locator("#detalle .linea li").count() == 1       # lo mostrado no cambió
+
+
+def test_conflicto_de_version_recarga_la_solicitud(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "a1@aurora.test")
+    abrir(pagina, ref)
+    # mientras la persona tiene la pantalla abierta, otra persona cambia la solicitud
+    assert cliente_http.patch(f"/solicitudes/{ref}", json={"estado": "En gestión"}, headers=como("c1")).status_code == 200
+    pagina.fill("[name=asunto]", "Cambio desde la pantalla vieja")
+    pagina.click("form[data-form=editar] button")
+    pagina.wait_for_selector("text=cambiaron mientras los editabas")
+    assert pagina.input_value("[name=estado]") == "En gestión"      # se cargó la versión actual
+    assert pagina.input_value("[name=asunto]") == "Entrega incompleta"
+
+
+def test_coordinador_reasigna_con_motivo(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "c1@aurora.test")
+    abrir(pagina, ref)
+    pagina.select_option("[name=responsable_id]", "a2")
+    pagina.click("form[data-form=reasignar] button")                 # sin motivo
+    pagina.wait_for_selector("#msg-detalle .aviso-msg.error")
+    assert "exige un motivo" in pagina.inner_text("#msg-detalle")
+    pagina.fill("form[data-form=reasignar] [name=motivo]", "Carga de trabajo")
+    pagina.click("form[data-form=reasignar] button")
+    pagina.wait_for_selector("text=Solicitud reasignada.")
+    d = pagina.inner_text("#detalle")
+    assert "Agente Uno → Agente Dos" in d and "Motivo: Carga de trabajo" in d
+
+
+def test_coordinador_anula_y_ya_no_hay_acciones(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "c1@aurora.test")
+    abrir(pagina, ref)
+    pagina.click("form[data-form=anular] button")
+    pagina.wait_for_selector("#msg-detalle .aviso-msg.error")
+    assert "exige un motivo" in pagina.inner_text("#msg-detalle")
+    pagina.fill("form[data-form=anular] [name=motivo]", "Registrada por error")
+    pagina.click("form[data-form=anular] button")
+    pagina.wait_for_selector("text=Solicitud anulada.")
+    assert "Registrada por error" in pagina.inner_text("#detalle")
+    assert pagina.locator("form[data-form=editar], form[data-form=anular], form[data-form=reasignar]").count() == 0
+
+
+def test_agente_asume_si_no_hay_responsable_activo_o_el_servidor_lo_rechaza(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "a2@aurora.test")
+    abrir(pagina, ref)
+    pagina.click("text=Intentar reasignar")
+    pagina.wait_for_selector("#msg-detalle .aviso-msg.error")
+    assert "Solo el coordinador reasigna" in pagina.inner_text("#msg-detalle")
+    cliente_http.put("/colaboradores/a1/ausencia", json={"ausente": True}, headers=como("c1"))
+    pagina.click("nav.tabs >> text=Bandeja")
+    abrir(pagina, ref)
+    pagina.click("text=Asumir la solicitud")
+    pagina.wait_for_selector("text=Ahora eres el responsable")
+    assert "Agente Dos" in pagina.inner_text("#detalle") and "sin responsable activo" not in pagina.inner_text("#detalle")
+
+
+def test_panel_ausencia_y_lote(pagina, cliente_http, como):
+    r1 = registrar_por_api(cliente_http, como)
+    r2 = registrar_por_api(cliente_http, como, cliente_id="C2")
+    entrar(pagina, "c1@aurora.test")
+    pagina.wait_for_selector("nav.tabs")
+    pagina.click("nav.tabs >> text=Panel del coordinador")
+    pagina.wait_for_selector("text=Colaboradores")
+    pagina.click("tr:has-text('Agente Uno') >> text=Marcar ausente")
+    pagina.wait_for_selector("text=quedaron sin responsable activo")
+    assert "Solicitudes sin responsable activo (2)" in pagina.inner_text("main")
+    pagina.select_option("[name=responsable_id]", "a2")
+    pagina.click("form[data-form=lote] button")                          # sin motivo: el servidor rechaza todo
+    pagina.wait_for_selector("#msg-panel .aviso-msg.error")
+    assert "exige un motivo" in pagina.inner_text("#msg-panel")
+    assert "Solicitudes sin responsable activo (2)" in pagina.inner_text("main")
+    pagina.fill("[name=motivo]", "Vacaciones")
+    pagina.click("form[data-form=lote] button")
+    pagina.wait_for_selector("text=2 solicitud(es) reasignadas.")
+    assert "No hay solicitudes sin responsable activo." in pagina.inner_text("main")
+    d = cliente_http.get(f"/solicitudes/{r1}", headers=como("c1")).json()
+    assert d["solicitud"]["responsable_id"] == "a2" and d["historia"][-1]["motivo"] == "Vacaciones"
+
+
+def test_consulta_no_ve_acciones(pagina, cliente_http, como):
+    ref = registrar_por_api(cliente_http, como)
+    entrar(pagina, "v1@aurora.test")
+    abrir(pagina, ref)
+    assert pagina.locator("#detalle form").count() == 0 and pagina.locator("#detalle button").count() == 0

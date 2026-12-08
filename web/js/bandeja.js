@@ -70,6 +70,7 @@ async function cargarDetalle(ref) {
 function vistaDetalle(s, historia) {
   const sinActivo = s.responsable_ausente && !s.anulada;
   const u = Api.usuario();
+  const msg = ui.msgDetalle; ui.msgDetalle = null;
   return '<div class="card"><h2>' + esc(s.ref) + (s.anulada ? ' <span class="chip mal">Anulada</span>' : ' <span class="chip">' + esc(s.estado) + '</span>') + '</h2><dl class="kv">' +
     '<dt>Cliente</dt><dd>' + esc(s.cliente) + '</dd>' +
     '<dt>Contacto</dt><dd>' + (s.contacto_nombre ? esc(s.contacto_nombre + ' · ' + s.contacto_medio) : '—') + '</dd>' +
@@ -77,7 +78,8 @@ function vistaDetalle(s, historia) {
     '<dt>Responsable</dt><dd>' + esc(s.responsable) + (sinActivo ? ' <span class="chip aviso">sin responsable activo</span>' : '') + '</dd>' +
     '<dt>Recibida</dt><dd>' + esc(fmt(s.fecha_recepcion)) + '</dd><dt>Registrada</dt><dd>' + esc(fmt(s.fecha_registro)) + '</dd>' +
     (s.anulada ? '<dt>Motivo de anulación</dt><dd>' + esc(s.motivo_anulacion) + '</dd>' : '') + '</dl>' +
-    '<p class="suave">' + (u && u.rol === 'consulta' ? 'Tu rol es de consulta: puedes ver, no modificar.' : 'Las acciones sobre la solicitud (actualizar, reasignar, anular) se conectan en la etapa 5.') + '</p>' +
+    '<div id="msg-detalle" role="status">' + (msg ? '<div class="aviso-msg ' + msg.tipo + '">' + esc(msg.t) + '</div>' : '') + '</div>' +
+    (u && u.rol === 'consulta' ? '<p class="suave">Tu rol es de consulta: puedes ver, no modificar.</p>' : '') + accionesDetalle(s) +
     '<h3>Línea de tiempo</h3><ul class="linea">' + historia.map((c) =>
       '<li><span class="cuando">' + esc(fmt(c.fecha)) + ' · ' + esc(c.usuario) + '</span><br>' +
       (c.campo === 'registro' ? esc(c.nuevo) : '<b>' + esc(c.campo) + '</b>: ' + esc(c.anterior) + ' → ' + esc(c.nuevo)) +
@@ -92,6 +94,7 @@ async function prepararVista() {
     render(); return;
   }
   if (ui.tab === 'bandeja') { cargarLista(); if (ui.sel) cargarDetalle(ui.sel); }
+  else if (ui.tab === 'panel' && ui.sin === null) { await cargarSin(); if (Api.abierta()) render(); }
 }
 
 document.addEventListener('input', (e) => {
