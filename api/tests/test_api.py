@@ -308,3 +308,19 @@ def test_asignar_cuenta_a_persona_existente(cliente_http, como, bd):
     assert cliente_http.post(u, json=cuerpo, headers=como("t1")).status_code == 409   # ya tiene cuenta
     r = cliente_http.post("/auth/ingreso", json={"correo": "m1@aurora.test", "clave": "Clave-inicial-9"})
     assert r.status_code == 200 and r.json()["usuario"]["rol"] == "coordinador"
+
+
+def test_lista_con_totales_y_ausencia_del_responsable(cliente_http, como):
+    ref = registrar(cliente_http, como).json()["solicitud"]["ref"]
+    cliente_http.post(f"/solicitudes/{ref}/anular", json={"motivo": "Prueba"}, headers=como("c1"))
+    registrar(cliente_http, como, cliente_id="C2")
+    d = cliente_http.get("/solicitudes", params={"estado": "Abierta"}, headers=como("v1")).json()
+    assert (len(d["solicitudes"]), d["total"], d["anuladas"], d["limite"]) == (1, 2, 1, 200)
+    assert d["solicitudes"][0]["responsable_ausente"] is False
+
+
+def test_catalogos_y_privacidad_de_colaboradores(cliente_http, como):
+    assert cliente_http.get("/catalogos", headers=como("a1")).json() == {"canales": ["correo", "mensajería", "teléfono"], "estados": ["Abierta", "En gestión"]}
+    visto_por_agente = cliente_http.get("/colaboradores", headers=como("a1")).json()["colaboradores"][0]
+    assert "correo" not in visto_por_agente and "con_cuenta" not in visto_por_agente
+    assert "correo" in cliente_http.get("/colaboradores", headers=como("t1")).json()["colaboradores"][0]

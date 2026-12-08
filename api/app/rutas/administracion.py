@@ -47,7 +47,16 @@ def clientes(u: dict = Depends(usuario_actual)):
 @router.get("/colaboradores")
 def colaboradores(u: dict = Depends(usuario_actual)):
     with transaccion(u) as cur:
-        return {"colaboradores": repo.listar_colaboradores(cur)}
+        lista = repo.listar_colaboradores(cur)
+    if u["rol"] != "administrador técnico":   # correo y estado de la cuenta: solo para quien administra cuentas
+        lista = [{k: v for k, v in c.items() if k not in ("correo", "con_cuenta")} for c in lista]
+    return {"colaboradores": lista}
+
+
+@router.get("/catalogos")
+def catalogos(u: dict = Depends(usuario_actual)):
+    with transaccion(u) as cur:
+        return {"canales": sorted(repo.catalogo(cur, "canal")), "estados": sorted(repo.catalogo(cur, "estado"))}
 
 
 @router.post("/clientes/importar")

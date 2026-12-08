@@ -82,7 +82,7 @@ def test_cerrar_sesion_y_recargar(pagina, sitio):
 def test_sesion_vencida_vuelve_al_ingreso(pagina, monkeypatch):
     from app import seguridad
     from app.errores import ErrorNegocio
-    entrar(pagina, "a1@aurora.test")
+    entrar(pagina, "t1@aurora.test")   # el administrador técnico aún tiene el botón de comprobación (sin bandeja)
     pagina.wait_for_selector("text=Cerrar sesión")
 
     def vencido(_):
@@ -98,3 +98,72 @@ def test_sin_conexion_mensaje_claro(pagina):
     entrar(pagina, "a1@aurora.test")
     pagina.wait_for_selector(".aviso-msg.error")
     assert "No hay conexión" in pagina.inner_text(".aviso-msg")
+
+
+# ---------- Etapa 3: bandeja, detalle e historia
+def registrar_por_api(cliente_http, como, **o):
+    d = {"cliente_id": "C1", "asunto": "Entrega incompleta", "canal": "correo",
+         "fecha_recepcion": "2026-11-20T10:00:00-05:00", "responsable_id": "a1"}
+    d.update(o)
+    r = cliente_http.post("/solicitudes", json=d, headers=como("a1"))
+    assert r.status_code == 201, r.text
+    return r.json()["solicitud"]["ref"]
+
+
+def test_bandeja_lista_detalle_e_historia(pagina, cliente_http, como):
+    r1 = registrar_por_api(cliente_http, como, pedido_ref="P-1001")
+    registrar_por_api(cliente_http, como, cliente_id="C2", asunto="Factura con valor distinto")
+    cliente_http.post(f"/solicitudes/{r1}/reasignar", json={"responsable_id": "a2", "motivo": "Carga de trabajo"}, headers=como("c1"))
+    entrar(pagina, "a1@aurora.test")
+    pagina.wait_for_selector("#tabla tbody tr[data-ref]")
+    assert pagina.locator("#tabla tbody tr").count() == 2
+    assert "2 de 2 solicitudes registradas" in pagina.inner_text("#conteo")
+    pagina.click(f"#tabla tr[data-ref='{r1}']")
+    pagina.wait_for_selector("#detalle .linea")
+    d = pagina.inner_text("#detalle")
+    assert r1 in d and "Cliente Uno" in d and "P-1001" in d
+    assert "Solicitud registrada con estado Abierta" in d
+    assert "Agente Uno → Agente Dos" in d and "Motivo: Carga de trabajo" in d
+
+
+def test_filtros_de_la_bandeja(pagina, cliente_http, como):
+    registrar_por_api(cliente_http, como)
+    registrar_por_api(cliente_http, como, cliente_id="C2")
+    entrar(pagina, "a1@aurora.test")
+    pagina.wait_for_selector("#tabla tbody tr[data-ref]")
+    pagina.fill("[data-f=cliente]", "Dos")
+    pagina.wait_for_function("document.querySelectorAll('#tabla tbody tr[data-ref]').length === 1")
+    assert "1 de 2" in pagina.inner_text("#conteo")
+    pagina.fill("[data-f=cliente]", "no existe este cliente")
+    pagina.wait_for_selector("text=No hay solicitudes con esos filtros.")
+
+
+def test_marca_de_responsable_ausente_y_anulada(pagina, cliente_http, como):
+    r1 = registrar_por_api(cliente_http, como)
+    r2 = registrar_por_api(cliente_http, como, cliente_id="C2")
+    cliente_http.put("/colaboradores/a1/ausencia", json={"ausente": True}, headers=como("c1"))
+    entrar(pagina, "c1@aurora.test")
+    pagina.wait_for_selector("#tabla tbody tr[data-ref]")
+    assert pagina.locator("text=sin responsable activo").count() == 2
+    cliente_http.put("/colaboradores/a1/ausencia", json={"ausente": False}, headers=como("c1"))
+    cliente_http.post(f"/solicitudes/{r2}/anular", json={"motivo": "Registrada por error"}, headers=como("c1"))
+    pagina.reload(); entrar(pagina, "c1@aurora.test")
+    pagina.wait_for_selector("#tabla tbody tr[data-ref]")
+    assert pagina.locator("#tabla .chip.mal", has_text="Anulada").count() == 1
+    pagina.click(f"#tabla tr[data-ref='{r2}']")
+    pagina.wait_for_selector("text=Motivo de anulación")
+
+
+def test_consulta_ve_pero_no_modifica(pagina, cliente_http, como):
+    registrar_por_api(cliente_http, como)
+    entrar(pagina, "v1@aurora.test")
+    pagina.wait_for_selector("#tabla tbody tr[data-ref]")
+    pagina.click("#tabla tbody tr[data-ref]")
+    pagina.wait_for_selector("text=Tu rol es de consulta")
+
+
+def test_administrador_tecnico_no_tiene_bandeja(pagina):
+    entrar(pagina, "t1@aurora.test")
+    pagina.wait_for_selector("nav.tabs")
+    assert pagina.locator("#tabla").count() == 0
+    assert "Bandeja" not in " ".join(pagina.locator("nav.tabs button").all_inner_texts())

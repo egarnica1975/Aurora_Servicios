@@ -77,8 +77,9 @@ def buscar(ref: str | None = None, cliente: str | None = None, pedido: str | Non
            responsable_id: str | None = None, estado: str | None = None,
            desde: str | None = None, hasta: str | None = None):
     with transaccion() as cur:
-        return {"solicitudes": repo.buscar(cur, dict(ref=ref, cliente=cliente, pedido=pedido, responsable_id=responsable_id,
-                                                      estado=estado, desde=desde, hasta=hasta))}
+        lista = repo.buscar(cur, dict(ref=ref, cliente=cliente, pedido=pedido, responsable_id=responsable_id,
+                                      estado=estado, desde=desde, hasta=hasta))
+        return {"solicitudes": lista, **repo.contar(cur), "limite": 200}
 
 
 @router.get("/solicitudes/sin-responsable-activo")

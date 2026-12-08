@@ -2,7 +2,7 @@
 from app.errores import ErrorNegocio
 
 COL_SOL = ("s.ref, s.cliente_id, c.nombre as cliente, s.contacto_nombre, s.contacto_medio, s.pedido_ref, s.asunto, s.canal, "
-           "s.estado, s.responsable_id, r.nombre as responsable, s.fecha_recepcion, s.fecha_registro, s.registrada_por, "
+           "s.estado, s.responsable_id, r.nombre as responsable, r.ausente as responsable_ausente, s.fecha_recepcion, s.fecha_registro, s.registrada_por, "
            "s.anulada, s.motivo_anulacion, s.origen, s.version")
 DESDE_SOL = ("from solicitud s join cliente c on c.id = s.cliente_id join colaborador r on r.id = s.responsable_id")
 EDITABLES = {"cliente_id", "pedido_ref", "asunto", "canal", "estado", "responsable_id", "anulada", "motivo_anulacion"}
@@ -124,6 +124,11 @@ def buscar(cur, f: dict, limite: int = 200):
         where.append("(s.fecha_recepcion at time zone 'America/Bogota')::date <= %s"); p.append(f["hasta"])
     cur.execute(f"select {COL_SOL} {DESDE_SOL} where {' and '.join(where)} order by s.fecha_registro desc, s.ref desc limit %s", (*p, limite))
     return cur.fetchall()
+
+
+def contar(cur) -> dict:
+    cur.execute("select count(*) as total, count(*) filter (where anulada) as anuladas from solicitud")
+    return cur.fetchone()
 
 
 def historia(cur, ref: str):
