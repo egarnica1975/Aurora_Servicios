@@ -267,3 +267,23 @@ def test_errores_en_espanol_sin_detalle_tecnico(cliente_http, como):
     r = cliente_http.post("/solicitudes", content="no es json", headers={**como("a1"), "Content-Type": "application/json"})
     assert r.status_code == 422 and "Datos no válidos" in r.json()["error"]
     assert cliente_http.get("/salud").json() == {"estado": "ok"}
+
+
+def test_token_firmado_con_clave_asimetrica(cliente_http, monkeypatch):
+    """Proyectos nuevos de Supabase: ES256 verificado con la clave pública (JWKS), aun si hay secreto HS256 configurado."""
+    import time
+    import jwt
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from app import seguridad
+    privada = ec.generate_private_key(ec.SECP256R1())
+
+    class Jwks:
+        def get_signing_key_from_jwt(self, _):
+            return type("K", (), {"key": privada.public_key()})()
+    monkeypatch.setattr(seguridad, "_jwks", Jwks())
+    t = jwt.encode({"sub": AUTH["a1"], "aud": "authenticated", "exp": int(time.time()) + 600}, privada,
+                   algorithm="ES256", headers={"kid": "k1"})
+    assert cliente_http.get("/yo", headers={"Authorization": "Bearer " + t}).json()["id"] == "a1"
+    otra = ec.generate_private_key(ec.SECP256R1())
+    mala = jwt.encode({"sub": AUTH["a1"], "aud": "authenticated", "exp": int(time.time()) + 600}, otra, algorithm="ES256")
+    assert cliente_http.get("/yo", headers={"Authorization": "Bearer " + mala}).status_code == 401
