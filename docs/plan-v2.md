@@ -40,7 +40,7 @@ Leyenda: **Decidido** (lo fijó el usuario) · **Supuesto** (propuesta de diseñ
 | D-11 | Piloto solo en la V2; `v2-migracion-v1` aplazado (`docs/aplazado/v2-migracion-v1/`) | Decidido (25-nov) | Recuperable si el piloto de la V1 debe pasarse a la V2 | — |
 | D-12 | Costo: planes gratuitos de Supabase y Vercel Hobby, previsto USD 0/mes por ser proyecto académico no comercial | Decidido (25-nov) | Referencia de planes de pago en `docs/costos-v2.md` | v2-despliegue 4.1 |
 | D-13 | Node.js sin rol en la V2 | Decidido (25-nov) | — | v2-front-conectado D1 |
-| D-14 | Autorización en dos capas (API y base de datos) para que el administrador técnico no lea el contenido | Supuesto | Solo en la API (más riesgo) | v2-api-backend D4 |
+| D-14 | Autorización en dos capas (API y base de datos) para que el administrador técnico no lea el contenido | Decidido (8-dic): probado con `test_segunda_capa_la_base_oculta_el_contenido_al_administrador_tecnico` | Solo en la API (más riesgo) | v2-api-backend D4 |
 | D-15 | El front (`web/`) lo entrega la propia API en el mismo dominio; sin CORS. Ya no se abre con doble clic: necesita la API en marcha | Decidido (5-dic) | Front separado en otro dominio (exige CORS) | v2-front-conectado |
 | D-16 | Las pruebas del front arrancan con la API local contra el Supabase real (con los datos de demostración) | Decidido (5-dic) | API contra la base local de pruebas | v2-front-conectado |
 | D-17 | Navegadores a soportar: versiones actuales de Chrome, Edge y Firefox, en computador; móvil y accesibilidad avanzada `[por definir]` | Decidido (5-dic) | — | v2-front-conectado |

@@ -56,10 +56,10 @@ _Trazabilidad: L04 · H1 «solicitudes» (mensajes claros) · OP-01 · E04._
 - **THEN** el formulario conserva los datos digitados y se informa que no se pudo guardar
 
 ### Requirement: Importación de clientes desde la interfaz
-La interfaz SHALL permitir al coordinador importar clientes desde un archivo JSON o CSV y SHALL mostrar el informe de la API con los registros cargados y rechazados.
+La interfaz SHALL permitir al administrador técnico importar clientes desde un archivo JSON o CSV y SHALL mostrar el informe de la API con los registros cargados y rechazados.
 
 _Trazabilidad: L04 · H1 «clientes» (importación) · OP-01 · E07._
 
 #### Scenario: Importar un CSV con una fila inválida
-- **WHEN** el coordinador importa un CSV con una fila sin nombre
+- **WHEN** el administrador técnico importa un CSV con una fila sin nombre
 - **THEN** se cargan las filas válidas y el informe señala la fila rechazada y el motivo

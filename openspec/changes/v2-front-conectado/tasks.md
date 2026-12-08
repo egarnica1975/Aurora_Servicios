@@ -8,4 +8,4 @@
 - [x] 2.2 Cambio de estado, reasignación y anulación con mensajes del servidor.
 - [x] 2.3 Panel del coordinador y administración de clientes e importación.
 - [x] 2.4 Conservación del borrador ante errores de red.
-- [ ] 2.5 Verificar los escenarios de `interfaz-web`.
+- [x] 2.5 Verificar los escenarios de `interfaz-web`.

@@ -324,3 +324,42 @@ def test_catalogos_y_privacidad_de_colaboradores(cliente_http, como):
     visto_por_agente = cliente_http.get("/colaboradores", headers=como("a1")).json()["colaboradores"][0]
     assert "correo" not in visto_por_agente and "con_cuenta" not in visto_por_agente
     assert "correo" in cliente_http.get("/colaboradores", headers=como("t1")).json()["colaboradores"][0]
+
+
+# ---------- escenarios que faltaban para cerrar la verificación (etapa 7)
+def test_error_interno_mensaje_general_y_detalle_solo_en_el_registro(cliente_http, como, monkeypatch, caplog):
+    from app.datos import repositorio
+
+    def falla(_cur):
+        raise RuntimeError("detalle-tecnico-secreto: tabla X")
+    monkeypatch.setattr(repositorio, "listar_clientes", falla)
+    r = cliente_http.get("/clientes", headers=como("a1"))
+    assert r.status_code == 500
+    assert "detalle-tecnico-secreto" not in r.text and "Ocurrió un problema" in r.json()["error"]
+    assert "detalle-tecnico-secreto" in caplog.text            # el detalle queda solo en el registro del servidor
+
+
+def test_registros_simultaneos_referencias_distintas(cliente_http, como, bd):
+    from concurrent.futures import ThreadPoolExecutor
+    cab = como("a1")
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        res = list(ex.map(lambda i: cliente_http.post("/solicitudes", json=nueva(asunto=f"Caso simultáneo {i}", pedido_ref=f"P-{i}"), headers=cab), range(8)))
+    assert [r.status_code for r in res] == [201] * 8, [r.text for r in res if r.status_code != 201]
+    refs = {r.json()["solicitud"]["ref"] for r in res}
+    assert len(refs) == 8                                         # ninguna referencia repetida
+    assert sql(bd, "select count(*) from solicitud")[0][0] == 8   # ninguna se perdió
+
+
+def test_segunda_capa_la_base_oculta_el_contenido_al_administrador_tecnico(cliente_http, como, bd):
+    """D-14: aunque un error de código llegara a consultar la tabla, la base no entrega el contenido a ese rol."""
+    from app.datos.conexion import transaccion
+    registrar(cliente_http, como)
+    tecnico = {"id": "t1", "rol": "administrador técnico"}
+    with transaccion(tecnico) as cur:
+        cur.execute("select count(*) as n from solicitud")
+        assert cur.fetchone()["n"] == 0
+        cur.execute("select count(*) as n from cambio")
+        assert cur.fetchone()["n"] == 0
+    with transaccion({"id": "a1", "rol": "agente"}) as cur:
+        cur.execute("select count(*) as n from solicitud")
+        assert cur.fetchone()["n"] == 1
