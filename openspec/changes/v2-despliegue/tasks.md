@@ -5,7 +5,7 @@
 
 ## 2. Secretos y conexión
 - [ ] 2.1 Configurar el despliegue en Vercel conectado al proyecto de Supabase del ambiente de trabajo.
-- [ ] 2.2 Gestionar secretos fuera del repositorio y activar el escaneo en la integración continua.
+- [x] 2.2 Gestionar secretos fuera del repositorio y activar el escaneo en la integración continua.
 - [ ] 2.3 Forzar HTTPS y conexión cifrada a la base de datos.
 - [ ] 2.4 Verificar los escenarios de secretos y conexión cifrada.
 
